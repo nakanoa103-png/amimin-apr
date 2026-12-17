@@ -4,13 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#234d40">
-  <meta name="description" content="場面から探す、第1〜5話を収録した英語無料版。自然な言い回しと基本を、少しずつ。">
+  <meta name="description" content="場面から探す、自分だけの英会話の引き出し。自然な言い回しと基本を、少しずつ。">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>英会話の引き出し｜英語無料版</title>
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
-  <script defer src="data.js"></script>
-  <script defer src="app.js"></script>
+  <title>英会話の引き出し</title>
+  <link rel="icon" href="icon.svg?v=924b2ac8191f" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css?v=aa58440e9b53">
+  <link rel="stylesheet" href="hangul.css?v=37dfaa4c0558">
+  <script defer src="data.js?v=d360c431da5e"></script>
+  <script defer src="hangul.js?v=4cbfdafcde87"></script>
+  <script defer src="app.js?v=fbda57c5141a"></script>
 </head>
 <body>
   <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -29,12 +31,11 @@
   <aside class="sidebar">
     <a href="#library" class="brand"><span class="brand-icon"><svg><use href="#i-book"/></svg></span><span>英会話の引き出し<small>MY ENGLISH POCKET</small></span></a>
     <p class="nav-caption">少しずつ、使える言葉に。</p>
-    <nav aria-label="メイン"><button data-view="library" class="nav-item active"><svg><use href="#i-home"/></svg>引き出し</button><button data-view="review" class="nav-item"><svg><use href="#i-repeat"/></svg>復習する<span class="due-count"></span></button><button data-view="articles" class="nav-item"><svg><use href="#i-book"/></svg>学習記事</button><button data-view="manage" class="nav-item"><svg><use href="#i-plus"/></svg>追加・保存</button></nav>
+    <nav aria-label="メイン"><button data-view="library" class="nav-item active"><svg><use href="#i-home"/></svg>引き出し</button><button data-view="review" class="nav-item"><svg><use href="#i-repeat"/></svg>復習する<span class="due-count"></span></button><button data-view="articles" class="nav-item"><svg><use href="#i-book"/></svg>学習ノート</button><button data-view="manage" class="nav-item"><svg><use href="#i-plus"/></svg>追加・保存</button></nav>
     <div class="sidebar-note"><span class="little-dot"></span> MY LEARNING NOTE<p>英会話の練習と<br>記事を、<br>使える資産に。</p><small>1回1フレーズから。</small></div>
   </aside>
-  <div class="app-shell"><header class="topbar"><a class="mobile-brand" href="#library">英会話の引き出し</a><span class="desktop-label">自分の言葉を、少しずつ。</span><span class="private-badge">FREE ENGLISH</span></header><main id="main" tabindex="-1"></main><footer class="page-footer">英会話の引き出し <span>学びをためて、会話につなげる。</span></footer></div>
-  <nav class="mobile-nav" aria-label="スマホメニュー"><button data-view="library" class="active"><svg><use href="#i-home"/></svg>引き出し</button><button data-view="review"><svg><use href="#i-repeat"/></svg>復習する</button><button data-view="articles"><svg><use href="#i-book"/></svg>学習記事</button><button data-view="manage"><svg><use href="#i-plus"/></svg>追加・保存</button></nav>
-  <dialog id="article-dialog"><div class="dialog-head"><span>学習記事</span><button id="close-article" class="text-button">閉じる ×</button></div><article id="article-body"></article></dialog>
+  <div class="app-shell"><header class="topbar"><a class="mobile-brand" href="#library">英会話の引き出し</a><span class="desktop-label">自分の言葉を、少しずつ。</span><span class="private-badge">英語・韓国語・台湾華語</span></header><main id="main" tabindex="-1"></main><footer class="page-footer">英会話の引き出し <span>学びをためて、会話につなげる。</span></footer></div>
+  <nav class="mobile-nav" aria-label="スマホメニュー"><button data-view="library" class="active"><svg><use href="#i-home"/></svg>引き出し</button><button data-view="review"><svg><use href="#i-repeat"/></svg>復習する</button><button data-view="articles"><svg><use href="#i-book"/></svg>学習ノート</button><button data-view="manage"><svg><use href="#i-plus"/></svg>追加・保存</button></nav>
   <div id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
