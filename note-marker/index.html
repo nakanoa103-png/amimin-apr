@@ -1,0 +1,1361 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NOTE画像マーカー</title>
+  <meta name="description" content="画像に四角・丸・矢印・番号・文字・モザイクを入れて、そのままNOTEに貼れる無料ツール。ブラウザだけで動き、画像は外部に送信されません。">
+  <meta property="og:title" content="NOTE画像マーカー">
+  <meta property="og:description" content="画像に丸・矢印・番号を入れて、コピーしてそのままNOTEに貼れる無料ツール。">
+  <meta property="og:url" content="https://nakanoa103-png.github.io/amimin-apr/note-marker/">
+  <meta property="og:type" content="website">
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Yu Gothic UI", "Meiryo", sans-serif;
+      color: #21312f;
+      background: #edf1ef;
+      --ink: #21312f;
+      --muted: #566762;
+      --line: #dce5e1;
+      --accent: #176653;
+      --quiet: #e6f3ed;
+      --paper: #fff;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 1024px; }
+    [hidden] { display: none !important; }
+    button, select, input { font: inherit; }
+    button, select { cursor: pointer; }
+    button:disabled, select:disabled { cursor: default; opacity: .47; }
+    button:focus-visible, select:focus-visible, canvas:focus-visible {
+      outline: 2px solid #198063;
+      outline-offset: 3px;
+    }
+    svg { width: 19px; height: 19px; flex: none; }
+    .icon { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .app { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100dvh; min-height: 570px; }
+    .topbar, .bottom {
+      display: flex; align-items: center; gap: 14px; padding: 11px 16px;
+      background: var(--paper); z-index: 2;
+    }
+    .topbar { border-bottom: 1px solid var(--line); }
+    .bottom { border-top: 1px solid var(--line); min-height: 62px; }
+    .brand { display: flex; align-items: center; gap: 8px; flex: none; }
+    .brand-icon { display: grid; width: 32px; height: 32px; place-items: center; border-radius: 9px; background: var(--quiet); color: var(--accent); }
+    h1 { margin: 0; font-size: 16px; letter-spacing: .015em; white-space: nowrap; }
+    .cluster { display: flex; align-items: center; gap: 5px; }
+    .export { margin-left: auto; }
+    .divider { width: 1px; height: 26px; flex: none; background: var(--line); }
+    .button, select {
+      min-height: 36px; padding: 0 9px; border: 1px solid transparent; border-radius: 7px;
+      color: var(--ink); background: transparent; white-space: nowrap; font-size: 14px; font-weight: 600;
+    }
+    .button { display: inline-flex; gap: 6px; align-items: center; justify-content: center; }
+    .button:hover:enabled { background: #eef3f1; }
+    .button.outline, select { border-color: var(--line); background: var(--paper); }
+    .button.primary { background: var(--accent); color: white; }
+    .button.primary:hover:enabled { background: #104e3f; }
+    .button svg { width: 17px; height: 17px; }
+    .size-select { position: relative; display: flex; align-items: center; }
+    .size-select svg { position: absolute; right: 8px; pointer-events: none; width: 14px; color: var(--muted); }
+    select { appearance: none; padding-right: 26px; }
+    .main { display: grid; grid-template-columns: 96px minmax(0, 1fr); min-height: 0; }
+    .tools {
+      background: var(--paper); border-right: 1px solid var(--line); padding: 9px 7px;
+      display: flex; flex-direction: column; align-items: stretch; gap: 4px; z-index: 1;
+    }
+    .tool {
+      display: flex; align-items: center; gap: 6px; text-align: left; padding: 0 6px; min-height: 36px;
+      border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--muted);
+      font-size: 13px; font-weight: 600; white-space: nowrap;
+    }
+    .tool:hover { background: #f4f7f5; }
+    .tool[aria-pressed="true"] { border-color: #b8dbcc; background: var(--quiet); color: #115440; }
+    .tool svg { width: 16px; height: 16px; }
+    .tool-separator { height: 1px; background: var(--line); margin: 4px; }
+    .workspace { min-width: 0; min-height: 0; display: grid; grid-template-rows: 33px minmax(0, 1fr); }
+    .image-meta {
+      min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0 17px;
+      color: var(--muted); font-size: 13px; border-bottom: 1px solid var(--line); background: #f8faf9;
+    }
+    #image-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #image-size { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .stage {
+      position: relative; isolation: isolate; display: grid; place-items: center; min-height: 0; min-width: 0;
+      padding: 20px; overflow: hidden;
+      background-image: radial-gradient(circle, #cbd6d1 .7px, transparent .9px);
+      background-size: 17px 17px;
+    }
+    .empty {
+      width: min(590px, 100%); min-height: 245px; padding: 24px;
+      display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 18px;
+      border: 1px dashed #92aca2; border-radius: 18px; background: #fbfdfc;
+      color: var(--ink); box-shadow: 0 12px 32px #2843390c;
+    }
+    .empty:hover, .dragging .empty { border-color: var(--accent); background: #f5fbf8; }
+    .empty-icon { width: 58px; height: 58px; display: grid; place-items: center; border-radius: 16px; background: var(--quiet); color: var(--accent); }
+    .empty-icon svg { width: 27px; height: 27px; }
+    .empty-copy { font-size: 16px; line-height: 1.7; font-weight: 600; }
+    .empty-copy span { display: block; }
+    kbd { font: inherit; padding: 1px 5px; border: 1px solid #d0e0d9; border-radius: 4px; background: #eef5f1; }
+    .surface { position: relative; line-height: 0; box-shadow: 0 0 0 1px #a7b6af, 0 9px 25px #20372d26; }
+    canvas {
+      display: block; touch-action: none; cursor: crosshair;
+      background: conic-gradient(#e4e9e7 25%, #fff 0 50%, #e4e9e7 0 75%, #fff 0) 0 0 / 16px 16px;
+    }
+    .drop-hint {
+      display: none; position: absolute; inset: 8px; pointer-events: none; place-items: center;
+      border: 2px dashed var(--accent); border-radius: 13px; background: #e5f5eddc; color: #115440; font-weight: 700;
+    }
+    .dragging .drop-hint:not([hidden]) { display: grid; }
+    .text-editor { position: absolute; z-index: 1; line-height: normal; }
+    .text-editor input {
+      display: block; width: min(330px, calc(100vw - 145px)); height: 42px; padding: 0 10px; border-radius: 7px;
+      background: white; color: var(--ink); border: 1px solid var(--accent);
+      outline: 2px solid #83bea9; outline-offset: 1px; box-shadow: 0 4px 16px #20372d2b;
+    }
+    .field-label { color: var(--muted); font-size: 14px; font-weight: 600; margin-right: 5px; white-space: nowrap; }
+    .swatch {
+      display: grid; place-items: center; width: 31px; height: 31px; border-radius: 50%; padding: 3px;
+      background: transparent; border: 1px solid transparent;
+    }
+    .swatch:hover, .swatch[aria-pressed="true"] { border-color: var(--accent); background: var(--quiet); }
+    .swatch-dot { display: grid; place-items: center; width: 23px; height: 23px; border-radius: 50%; border: 1px solid #1c27252b; background: var(--swatch); color: var(--tick, white); }
+    .swatch-dot svg { width: 13px; height: 13px; visibility: hidden; stroke-width: 2.3; }
+    .swatch[aria-pressed="true"] svg { visibility: visible; }
+    .weights { gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; }
+    .weight { min-width: 36px; min-height: 29px; padding: 0 7px; border-radius: 5px; }
+    .weight[aria-pressed="true"] { background: var(--quiet); color: #115440; border-color: #b8dbcc; }
+    .crop-actions { margin-left: auto; gap: 8px; }
+    #crop-size { color: var(--muted); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .toast {
+      position: fixed; right: 18px; bottom: 76px; z-index: 3; max-width: min(460px, 75vw);
+      padding: 10px 15px; border-radius: 8px; background: #20433a; color: white;
+      font-size: 14px; box-shadow: 0 4px 20px #1a322740; pointer-events: none;
+    }
+    .toast.error { background: #81362d; }
+  </style>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/><circle cx="16" cy="8" r="1"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 18V6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v2M5 20h13a2 2 0 0 0 2-1.5l2-7.5H7l-3 7a1.4 1.4 0 0 0 1 2Z"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 5 5v3"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 5 5 5-5 5m5-5H10a5 5 0 0 0-5 5v3"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16m-10 4v6m4-6v6M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4m-8-11v11m-4-4 4 4 4-4"/></symbol>
+    <symbol id="i-select" viewBox="0 0 24 24"><path d="m5 3 13 9-6 1.5L9 19 5 3Z"/></symbol>
+    <symbol id="i-rect" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="1"/></symbol>
+    <symbol id="i-ellipse" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8" ry="7"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 19 19 5m-8 0h8v8"/></symbol>
+    <symbol id="i-number" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m10 10 2-2v8m-2 0h4"/></symbol>
+    <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 7V5h14v2M12 5v14m-3 0h6"/></symbol>
+    <symbol id="i-highlight" viewBox="0 0 24 24"><path d="m13 5 6 6-7 7-6-6 7-7Zm-7 7-2 5 3 3 5-2M4 20h9"/></symbol>
+    <symbol id="i-mosaic" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM12 4v16M4 12h16"/><path d="M5 5h6v6H5zm8 8h6v6h-6z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-crop" viewBox="0 0 24 24"><path d="M7 3v14h14m-4 4V7H3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  </svg>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-icon"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg></span>
+        <h1>NOTE画像マーカー</h1>
+      </div>
+      <div class="divider" aria-hidden="true"></div>
+      <div class="cluster" role="group" aria-label="画像と履歴">
+        <button class="button" id="open" type="button"><svg class="icon" aria-hidden="true"><use href="#i-open"/></svg>画像を開く</button>
+        <button class="button" id="undo" type="button" title="元に戻す（Ctrl+Z）" disabled><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg>元に戻す</button>
+        <button class="button" id="redo" type="button" title="やり直す（Ctrl+Y・Ctrl+Shift+Z）" disabled><svg class="icon" aria-hidden="true"><use href="#i-redo"/></svg>やり直す</button>
+        <button class="button" id="clear" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>すべて消去</button>
+      </div>
+      <div class="cluster export" role="group" aria-label="書き出し">
+        <label class="size-select" title="書き出しサイズ">
+          <select id="output-size" aria-label="書き出しサイズ" disabled>
+            <option value="original">元のサイズ</option>
+            <option value="1280">幅1280px</option>
+          </select>
+          <svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg>
+        </label>
+        <button class="button outline" id="copy" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>クリップボードにコピー</button>
+        <button class="button primary" id="save" type="button" title="PNG保存（Ctrl+S）" disabled><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>PNG保存</button>
+      </div>
+      <input id="file" type="file" accept="image/*" hidden>
+    </header>
+    <main class="main">
+      <aside class="tools" aria-label="マークツール" id="tool-bar"></aside>
+      <section class="workspace" aria-label="画像の編集領域">
+        <div class="image-meta">
+          <span id="image-name">画像未読み込み</span>
+          <span id="image-size" hidden></span>
+        </div>
+        <div class="stage" id="stage">
+          <button class="empty" id="empty" type="button">
+            <span class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg></span>
+            <span class="empty-copy"><span>画像をドラッグ＆ドロップ、<kbd>Ctrl+V</kbd>で貼り付け、</span>またはクリックして選択</span>
+          </button>
+          <div class="surface" id="surface" hidden>
+            <canvas id="canvas" tabindex="0" aria-label="画像編集キャンバス"></canvas>
+          </div>
+          <div class="drop-hint" id="drop-hint" hidden>ここに画像をドロップ</div>
+          <div class="text-editor" id="text-editor" hidden>
+            <input id="text-input" type="text" aria-label="画像に入れる文字" placeholder="文字を入力して Enter" autocomplete="off" spellcheck="false">
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer class="bottom">
+      <div class="cluster" role="group" aria-label="色" id="colors"><span class="field-label">色</span></div>
+      <div class="divider" aria-hidden="true"></div>
+      <div class="cluster" role="group" aria-label="太さ">
+        <span class="field-label">太さ</span>
+        <div class="cluster weights" id="weights">
+          <button type="button" class="button weight" data-weight="0" aria-pressed="false">細</button>
+          <button type="button" class="button weight" data-weight="1" aria-pressed="true">中</button>
+          <button type="button" class="button weight" data-weight="2" aria-pressed="false">太</button>
+        </div>
+      </div>
+      <div class="divider" aria-hidden="true"></div>
+      <div class="cluster" role="group" aria-label="文字サイズ" title="文字と番号の大きさ">
+        <span class="field-label">文字サイズ</span>
+        <div class="cluster weights" id="font-sizes">
+          <button type="button" class="button weight" data-font="0" aria-pressed="false">極小</button>
+          <button type="button" class="button weight" data-font="1" aria-pressed="false">小</button>
+          <button type="button" class="button weight" data-font="2" aria-pressed="true">中</button>
+          <button type="button" class="button weight" data-font="3" aria-pressed="false">大</button>
+        </div>
+      </div>
+      <div class="cluster" role="group" aria-label="文字の縁取り" id="outline-group" hidden>
+        <div class="divider" aria-hidden="true"></div>
+        <span class="field-label">縁取り</span>
+        <div class="cluster weights" id="outlines">
+          <button type="button" class="button weight" data-outline="on" aria-pressed="true">あり</button>
+          <button type="button" class="button weight" data-outline="off" aria-pressed="false">なし</button>
+        </div>
+      </div>
+      <div class="cluster" role="group" aria-label="蛍光ペンの線" id="highlight-mode-group" hidden>
+        <div class="divider" aria-hidden="true"></div>
+        <span class="field-label">線</span>
+        <div class="cluster weights" id="highlight-modes" title="Hキーでも切り替え。Shiftを押しながら引くと45度ごとに固定">
+          <button type="button" class="button weight" data-mode="free" aria-pressed="true">手書き</button>
+          <button type="button" class="button weight" data-mode="straight" aria-pressed="false">まっすぐ</button>
+        </div>
+      </div>
+      <div class="divider" aria-hidden="true"></div>
+      <button class="button outline" id="reset-number" type="button" disabled>番号リセット</button>
+      <div class="cluster crop-actions" id="crop-actions" hidden>
+        <span id="crop-size"></span>
+        <button class="button" id="cancel-crop" type="button" title="範囲を解除（Esc）">解除</button>
+        <button class="button primary" id="apply-crop" type="button" title="トリミングを確定（Enter）">トリミングを確定</button>
+      </div>
+    </footer>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script>
+    'use strict';
+
+    const get = (id) => document.getElementById(id);
+    const canvas = get('canvas');
+    const ctx = canvas.getContext('2d');
+    const stage = get('stage');
+    const textInput = get('text-input');
+    const mosaicBuffer = document.createElement('canvas');
+    const mosaicCtx = mosaicBuffer.getContext('2d');
+    const colors = [
+      { value: '#E53935', name: '赤' }, { value: '#FDD835', name: '黄', tick: '#21312f' },
+      { value: '#1E88E5', name: '青' }, { value: '#FFFFFF', name: '白', tick: '#21312f' },
+      { value: '#000000', name: '黒' }
+    ];
+    const weights = [.003, .006, .01];
+    // Ratios of the current (cropped) image width. NOTE shows body images ~620px wide.
+    // 極小 / 小 / 中 / 大
+    const textSizes = [.018, .025, .035, .05];
+    const numberSizes = [.011, .015, .02, .028];
+    const historyLimit = 50;
+    const undoStack = [];
+    const redoStack = [];
+    let source = null;
+    let sourceName = '';
+    let shapes = [];
+    // crop refers to the original image. Shape coordinates start at the current crop's origin.
+    let crop = null;
+    let nextNumber = 1;
+    let nextId = 1;
+    let activeTool = 'select';
+    let color = colors[0].value;
+    let weight = 1;
+    let fontLevel = 2;
+    let textOutline = true;
+    let highlightMode = 'free';
+    let scale = 1;
+    let selectedId = null;
+    let pendingCrop = null;
+    let gesture = null;
+    let editor = null;
+    let lastTextPress = null;
+    let frame = 0;
+    let toastTimer = 0;
+    let copying = false;
+    let loadSequence = 0;
+
+    const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+    const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    const point = (x, y) => ({ x, y });
+    const selectedShape = () => shapes.find((shape) => shape.id === selectedId);
+    const penSize = () => Math.max(2 + weight, crop.w * weights[weight]);
+    const highlightSize = () => Math.max(12, penSize() * 4);
+    const textFontSize = () => Math.max(18, crop.w * textSizes[fontLevel]);
+    const numberRadius = () => Math.max(14, crop.w * numberSizes[fontLevel]);
+
+    function snapshot() {
+      return structuredClone({ shapes, crop, nextNumber });
+    }
+
+    function remember() {
+      undoStack.push(snapshot());
+      if (undoStack.length > historyLimit) undoStack.shift();
+      redoStack.length = 0;
+    }
+
+    function restore(from, to) {
+      if (!from.length) return;
+      cancelGesture();
+      closeEditor();
+      to.push(snapshot());
+      ({ shapes, crop, nextNumber } = from.pop());
+      selectedId = null;
+      pendingCrop = null;
+      lastTextPress = null;
+      fitCanvas();
+      updateControls();
+    }
+
+    function changed() {
+      updateControls();
+      requestRender();
+    }
+
+    function addShape(shape) {
+      remember();
+      shapes.push({ ...shape, id: nextId++ });
+      if (shape.type === 'number') nextNumber++;
+      changed();
+    }
+
+    function replaceShape(shape) {
+      const index = shapes.findIndex((existing) => existing.id === shape.id);
+      if (index === -1) return;
+      remember();
+      shapes[index] = shape;
+      changed();
+    }
+
+    function deleteSelected() {
+      if (!selectedShape()) return;
+      cancelGesture();
+      remember();
+      shapes = shapes.filter((shape) => shape.id !== selectedId);
+      selectedId = null;
+      changed();
+    }
+
+    function clearShapes() {
+      if (!shapes.length) return;
+      cancelGesture();
+      closeEditor();
+      remember();
+      shapes = [];
+      selectedId = null;
+      changed();
+    }
+
+    function resetNumber() {
+      if (nextNumber === 1) return;
+      remember();
+      nextNumber = 1;
+      changed();
+    }
+
+    function boxFromPoints(start, end, square = false) {
+      let dx = end.x - start.x;
+      let dy = end.y - start.y;
+      if (square) {
+        const signX = Math.sign(dx) || 1;
+        const signY = Math.sign(dy) || 1;
+        const limitX = signX > 0 ? crop.w - start.x : start.x;
+        const limitY = signY > 0 ? crop.h - start.y : start.y;
+        const side = Math.min(Math.max(Math.abs(dx), Math.abs(dy)), limitX, limitY);
+        dx = side * signX;
+        dy = side * signY;
+      }
+      return { x: Math.min(start.x, start.x + dx), y: Math.min(start.y, start.y + dy), w: Math.abs(dx), h: Math.abs(dy) };
+    }
+
+    function translateShape(shape, dx, dy) {
+      const moved = { ...shape, x: shape.x + dx, y: shape.y + dy };
+      if (shape.type === 'arrow') {
+        moved.x2 = shape.x2 + dx;
+        moved.y2 = shape.y2 + dy;
+      }
+      if (shape.points) moved.points = shape.points.map((p) => point(p.x + dx, p.y + dy));
+      return moved;
+    }
+
+    function pixelBox(box) {
+      const x = Math.round(box.x);
+      const y = Math.round(box.y);
+      return { x, y, w: Math.round(box.x + box.w) - x, h: Math.round(box.y + box.h) - y };
+    }
+
+    function applyCrop() {
+      if (!pendingCrop || gesture) return;
+      const { x, y, w, h } = pixelBox(pendingCrop);
+      pendingCrop = null;
+      if (w > 0 && h > 0 && (x || y || w !== crop.w || h !== crop.h)) {
+        remember();
+        crop = { x: crop.x + x, y: crop.y + y, w, h };
+        shapes = shapes.map((shape) => translateShape(shape, -x, -y));
+        fitCanvas();
+      }
+      changed();
+    }
+
+    function previewBox(g, p, event) {
+      g.draft = { ...g.base, ...boxFromPoints(g.start, p, g.lockAspect && event.shiftKey) };
+    }
+
+    function finishBox(g) {
+      if (g.draft && Math.min(g.draft.w, g.draft.h) * scale >= 2) addShape(g.draft);
+    }
+
+    function startBox(type, lockAspect) {
+      return () => ({ base: { type, color, size: penSize() }, lockAspect });
+    }
+
+    function drawRect(paint, shape) {
+      paint.strokeStyle = shape.color;
+      paint.lineWidth = shape.size;
+      paint.lineJoin = 'round';
+      paint.strokeRect(shape.x, shape.y, shape.w, shape.h);
+    }
+
+    function drawEllipse(paint, shape) {
+      if (shape.w <= 0 || shape.h <= 0) return;
+      paint.strokeStyle = shape.color;
+      paint.lineWidth = shape.size;
+      paint.beginPath();
+      paint.ellipse(shape.x + shape.w / 2, shape.y + shape.h / 2, shape.w / 2, shape.h / 2, 0, 0, Math.PI * 2);
+      paint.stroke();
+    }
+
+    function arrowHead(shape) {
+      const dx = shape.x2 - shape.x;
+      const dy = shape.y2 - shape.y;
+      const length = Math.hypot(dx, dy);
+      if (!length) return null;
+      const ux = dx / length;
+      const uy = dy / length;
+      const headLength = Math.min(length, Math.max(12, shape.size * 4.2));
+      const halfWidth = headLength * .47;
+      const base = point(shape.x2 - ux * headLength, shape.y2 - uy * headLength);
+      return {
+        shaftEnd: point(base.x + ux * headLength * .18, base.y + uy * headLength * .18),
+        left: point(base.x - uy * halfWidth, base.y + ux * halfWidth),
+        right: point(base.x + uy * halfWidth, base.y - ux * halfWidth)
+      };
+    }
+
+    function drawArrow(paint, shape) {
+      const head = arrowHead(shape);
+      if (!head) return;
+      paint.strokeStyle = paint.fillStyle = shape.color;
+      paint.lineWidth = shape.size;
+      paint.lineCap = 'butt';
+      paint.beginPath();
+      paint.moveTo(shape.x, shape.y);
+      paint.lineTo(head.shaftEnd.x, head.shaftEnd.y);
+      paint.stroke();
+      paint.beginPath();
+      paint.moveTo(shape.x2, shape.y2);
+      paint.lineTo(head.left.x, head.left.y);
+      paint.lineTo(head.right.x, head.right.y);
+      paint.closePath();
+      paint.fill();
+    }
+
+    function lightColor(value) {
+      const r = parseInt(value.slice(1, 3), 16);
+      const g = parseInt(value.slice(3, 5), 16);
+      const b = parseInt(value.slice(5, 7), 16);
+      return (.2126 * r + .7152 * g + .0722 * b) > 146;
+    }
+
+    function drawNumber(paint, shape) {
+      const label = String(shape.num);
+      const fontSize = shape.radius * Math.min(1.16, 3 / label.length);
+      paint.fillStyle = shape.color;
+      paint.beginPath();
+      paint.arc(shape.x, shape.y, shape.radius, 0, Math.PI * 2);
+      paint.fill();
+      paint.font = `700 ${fontSize}px Arial, sans-serif`;
+      paint.textAlign = 'center';
+      paint.textBaseline = 'middle';
+      const y = shape.y + fontSize * .04;
+      if (lightColor(shape.color)) {
+        paint.strokeStyle = '#303030';
+        paint.lineJoin = 'round';
+        paint.lineWidth = Math.max(1.5, fontSize * .09);
+        paint.strokeText(label, shape.x, y);
+      }
+      paint.fillStyle = '#FFFFFF';
+      paint.fillText(label, shape.x, y);
+    }
+
+    function textStyle(paint, shape) {
+      paint.font = `700 ${shape.fontSize}px "Yu Gothic UI", "Meiryo", sans-serif`;
+      paint.textAlign = 'left';
+      paint.textBaseline = 'top';
+    }
+
+    function drawText(paint, shape) {
+      textStyle(paint, shape);
+      // Light colors get a dark outline, dark colors a white one. Texts made before the switch have no `outline` and keep it.
+      if (shape.outline !== false) {
+        paint.lineWidth = Math.max(2, shape.fontSize * .115);
+        paint.lineJoin = 'round';
+        paint.strokeStyle = lightColor(shape.color) ? '#111111' : '#FFFFFF';
+        paint.strokeText(shape.text, shape.x, shape.y);
+      }
+      paint.fillStyle = shape.color;
+      paint.fillText(shape.text, shape.x, shape.y);
+    }
+
+    function drawHighlight(paint, shape) {
+      const points = shape.points;
+      const first = points[0];
+      paint.globalAlpha = .35;
+      paint.fillStyle = paint.strokeStyle = shape.color;
+      paint.lineWidth = shape.size;
+      paint.lineCap = paint.lineJoin = 'round';
+      paint.beginPath();
+      if (points.length === 1) {
+        paint.arc(first.x, first.y, shape.size / 2, 0, Math.PI * 2);
+        paint.fill();
+        return;
+      }
+      paint.moveTo(first.x, first.y);
+      for (let i = 1; i < points.length; i++) paint.lineTo(points[i].x, points[i].y);
+      paint.stroke();
+    }
+
+    function drawMosaic(paint, shape, image, area) {
+      // Use the full mosaic rectangle's grid, including the part outside the crop.
+      // That part can still sample the original photo if it exists there.
+      const left = Math.max(0, area.x + shape.x);
+      const top = Math.max(0, area.y + shape.y);
+      const w = Math.min(image.naturalWidth, area.x + shape.x + shape.w) - left;
+      const h = Math.min(image.naturalHeight, area.y + shape.y + shape.h) - top;
+      if (w <= 0 || h <= 0) return;
+      // Never derive this from the crop: cropping would make an existing mosaic finer and reveal what it hides.
+      // The box's short side keeps large text unreadable on small images.
+      const base = image.naturalWidth;
+      const block = Math.max(8, Math.round(base * .011), Math.round(Math.min(shape.w / 4, shape.h / 4, base * .03)));
+      const columns = Math.max(1, Math.floor(w / block));
+      const rows = Math.max(1, Math.floor(h / block));
+      if (mosaicBuffer.width !== columns || mosaicBuffer.height !== rows) {
+        mosaicBuffer.width = columns;
+        mosaicBuffer.height = rows;
+      } else {
+        mosaicCtx.clearRect(0, 0, columns, rows);
+      }
+      mosaicCtx.drawImage(image, left, top, w, h, 0, 0, columns, rows);
+      paint.imageSmoothingEnabled = false;
+      paint.drawImage(mosaicBuffer, left - area.x, top - area.y, w, h);
+    }
+
+    function containsBox(box, p, margin = 0) {
+      return p.x >= box.x - margin && p.x <= box.x + box.w + margin &&
+        p.y >= box.y - margin && p.y <= box.y + box.h + margin;
+    }
+
+    function segmentDistance(p, a, b) {
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const lengthSquared = dx * dx + dy * dy;
+      if (!lengthSquared) return distance(p, a);
+      const ratio = clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / lengthSquared, 0, 1);
+      return distance(p, point(a.x + dx * ratio, a.y + dy * ratio));
+    }
+
+    function pointsBounds(points, padding = 0) {
+      let left = Infinity;
+      let top = Infinity;
+      let right = -Infinity;
+      let bottom = -Infinity;
+      for (const p of points) {
+        left = Math.min(left, p.x);
+        top = Math.min(top, p.y);
+        right = Math.max(right, p.x);
+        bottom = Math.max(bottom, p.y);
+      }
+      return { x: left - padding, y: top - padding, w: right - left + padding * 2, h: bottom - top + padding * 2 };
+    }
+
+    function arrowBounds(shape) {
+      const head = arrowHead(shape);
+      const points = [shape, point(shape.x2, shape.y2)];
+      if (head) points.push(head.left, head.right);
+      return pointsBounds(points, shape.size / 2);
+    }
+
+    function hitArrow(shape, p, margin) {
+      const tip = point(shape.x2, shape.y2);
+      if (segmentDistance(p, shape, tip) <= shape.size / 2 + margin) return true;
+      const head = arrowHead(shape);
+      const cross = (a, b) => (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+      if (!head) return false;
+      const edges = [cross(tip, head.left), cross(head.left, head.right), cross(head.right, tip)];
+      return edges.every((edge) => edge >= 0) || edges.every((edge) => edge <= 0);
+    }
+
+    function hitHighlight(shape, p, margin) {
+      const radius = shape.size / 2 + margin;
+      if (!containsBox(pointsBounds(shape.points, radius), p)) return false;
+      return distance(shape.points[0], p) <= radius ||
+        shape.points.some((end, index) => index > 0 && segmentDistance(p, shape.points[index - 1], end) <= radius);
+    }
+
+    // Rectangles and ellipses are picked only near their outline, so marks drawn inside them stay selectable.
+    const outlineTolerance = (shape) => shape.size / 2 + 6 / scale;
+
+    function hitRectOutline(shape, p) {
+      const t = outlineTolerance(shape);
+      if (!containsBox(shape, p, t)) return false;
+      const inner = { x: shape.x + t, y: shape.y + t, w: shape.w - 2 * t, h: shape.h - 2 * t };
+      return inner.w <= 0 || inner.h <= 0 || !containsBox(inner, p);
+    }
+
+    function hitEllipseOutline(shape, p) {
+      const t = outlineTolerance(shape);
+      const rx = shape.w / 2;
+      const ry = shape.h / 2;
+      const dx = p.x - shape.x - rx;
+      const dy = p.y - shape.y - ry;
+      if (Math.hypot(dx / (rx + t), dy / (ry + t)) > 1) return false;
+      return rx <= t || ry <= t || Math.hypot(dx / (rx - t), dy / (ry - t)) >= 1;
+    }
+
+    function numberBounds(shape) {
+      return { x: shape.x - shape.radius, y: shape.y - shape.radius, w: 2 * shape.radius, h: 2 * shape.radius };
+    }
+
+    function textBounds(shape) {
+      textStyle(ctx, shape);
+      const metrics = ctx.measureText(shape.text);
+      const x = shape.x - Math.max(0, metrics.actualBoundingBoxLeft);
+      const y = shape.y - metrics.actualBoundingBoxAscent;
+      const w = Math.max(metrics.width, metrics.actualBoundingBoxRight + shape.x - x);
+      const h = metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent;
+      return { x, y, w, h };
+    }
+
+    function corners(shape) {
+      return [point(shape.x, shape.y), point(shape.x + shape.w, shape.y),
+        point(shape.x + shape.w, shape.y + shape.h), point(shape.x, shape.y + shape.h)];
+    }
+
+    function selectionHandles(shape) {
+      return tools[shape.type].handles?.(shape) ?? [];
+    }
+
+    function handleAt(shape, p) {
+      return selectionHandles(shape).findIndex((handle) => distance(handle, p) <= 8 / scale);
+    }
+
+    function pickShape(p, type) {
+      const margin = 5 / scale;
+      return shapes.findLast((shape) => (!type || type === shape.type) && tools[shape.type].hit(shape, p, margin));
+    }
+
+    function beginSelection(p) {
+      const previous = selectedShape();
+      const handle = previous ? handleAt(previous, p) : -1;
+      const shape = handle >= 0 ? previous : pickShape(p);
+      selectedId = shape?.id ?? null;
+      return { original: shape, handle };
+    }
+
+    function moveSelection(g, p, event) {
+      if (!g.original || (!g.moved && distance(g.start, p) * scale < 2)) return;
+      g.moved = true;
+      const shape = g.original;
+      const dx = p.x - g.start.x;
+      const dy = p.y - g.start.y;
+      if (g.handle < 0) {
+        g.draft = translateShape(shape, dx, dy);
+        return;
+      }
+      const handle = selectionHandles(shape)[g.handle];
+      const end = point(clamp(handle.x + dx, 0, crop.w), clamp(handle.y + dy, 0, crop.h));
+      if (shape.type === 'arrow') {
+        g.draft = g.handle === 0 ? { ...shape, ...end } : { ...shape, x2: end.x, y2: end.y };
+      } else {
+        const fixed = corners(shape)[(g.handle + 2) % 4];
+        const square = event.shiftKey && (shape.type === 'rect' || shape.type === 'ellipse');
+        g.draft = { ...shape, ...boxFromPoints(fixed, end, square) };
+      }
+    }
+
+    function finishSelection(g, p, event) {
+      if (!g.moved) {
+        checkTextPress(g.original, p, event);
+        return;
+      }
+      lastTextPress = null;
+      if (!g.draft) return;
+      const { draft, original } = g;
+      if (g.handle < 0 && draft.x === original.x && draft.y === original.y) return;
+      if (g.handle >= 0 && draft.type === 'arrow' && distance(draft, point(draft.x2, draft.y2)) * scale < 2) return;
+      if (g.handle >= 0 && draft.type !== 'arrow' && Math.min(draft.w, draft.h) * scale < 2) return;
+      replaceShape(draft);
+    }
+
+    function checkTextPress(shape, p, event) {
+      if (shape?.type !== 'text') {
+        lastTextPress = null;
+        return;
+      }
+      const previous = lastTextPress;
+      if (previous?.id === shape.id && event.timeStamp - previous.time <= 450 && distance(previous.p, p) * scale <= 8) {
+        openEditor(shape, true);
+        lastTextPress = null;
+      } else {
+        lastTextPress = { id: shape.id, p, time: event.timeStamp };
+      }
+    }
+
+    function beginText(g, p, event) {
+      if (distance(g.start, p) * scale > 5) return;
+      const existing = pickShape(p, 'text');
+      lastTextPress = null;
+      // With the text tool, one click on an existing text opens it for editing.
+      if (existing) openEditor(existing, true);
+      else openEditor({ type: 'text', x: p.x, y: p.y, color, size: penSize(), fontSize: textFontSize(), outline: textOutline, text: '' });
+    }
+
+    function positionEditor() {
+      if (!editor) return;
+      const field = get('text-editor');
+      const stageRect = stage.getBoundingClientRect();
+      const imageRect = canvas.getBoundingClientRect();
+      const anchorX = imageRect.left - stageRect.left + editor.shape.x * imageRect.width / crop.w;
+      const anchorY = imageRect.top - stageRect.top + editor.shape.y * imageRect.height / crop.h;
+      field.style.left = `${clamp(anchorX, 8, Math.max(8, stage.clientWidth - field.offsetWidth - 8))}px`;
+      field.style.top = `${clamp(anchorY, 8, Math.max(8, stage.clientHeight - field.offsetHeight - 8))}px`;
+    }
+
+    function openEditor(shape, existing = false) {
+      editor = { shape: { ...shape }, original: shape, existing };
+      textInput.value = shape.text;
+      get('text-editor').hidden = false;
+      positionEditor();
+      textInput.focus({ preventScroll: true });
+      if (existing) textInput.select();
+      updateControls();
+    }
+
+    function closeEditor() {
+      if (!editor) return;
+      const hadFocus = document.activeElement === textInput;
+      get('text-editor').hidden = true;
+      editor = null;
+      if (hadFocus) canvas.focus({ preventScroll: true });
+      updateControls();
+    }
+
+    // Commits the text being typed. Safe to call repeatedly: only the first call while the editor is open acts.
+    function confirmText() {
+      if (!editor) return;
+      const { shape, original, existing } = editor;
+      const text = textInput.value.trim();
+      closeEditor();
+      if (!text) return;
+      const next = { ...shape, text };
+      if (!existing) addShape(next);
+      else if (['text', 'color', 'fontSize', 'outline'].some((key) => next[key] !== original[key])) replaceShape(next);
+    }
+
+    // While typing, color / font size changes go to the text being typed.
+    function updateEditor(changes) {
+      if (!editor) return false;
+      editor.shape = { ...editor.shape, ...changes };
+      textInput.focus({ preventScroll: true });
+      return true;
+    }
+
+    // In the select tool, color / weight / font size changes go to the selected mark (undoable).
+    function updateSelected(changesFor) {
+      const shape = activeTool === 'select' ? selectedShape() : null;
+      const changes = shape && changesFor(shape);
+      if (!changes || Object.keys(changes).every((key) => changes[key] === shape[key])) return;
+      replaceShape({ ...shape, ...changes });
+    }
+
+    // Straight highlighter end point. Snaps to horizontal/vertical when within 6 degrees;
+    // with Shift, locks to 45-degree steps.
+    function straightEnd(start, p, lock45) {
+      const dx = p.x - start.x;
+      const dy = p.y - start.y;
+      const length = Math.hypot(dx, dy);
+      if (!length) return p;
+      const angle = Math.atan2(dy, dx);
+      const step = lock45 ? Math.PI / 4 : Math.PI / 2;
+      const snapped = Math.round(angle / step) * step;
+      if (!lock45 && Math.abs(angle - snapped) > 6 * Math.PI / 180) return p;
+      return point(clamp(start.x + Math.cos(snapped) * length, 0, crop.w),
+        clamp(start.y + Math.sin(snapped) * length, 0, crop.h));
+    }
+
+    function moveHighlight(g, p, event) {
+      if (g.straight) {
+        g.draft.points = [g.start, straightEnd(g.start, p, highlightMode === 'straight' && event.shiftKey)];
+        return;
+      }
+      const points = g.draft.points;
+      const samples = event.getCoalescedEvents?.() ?? [];
+      if (samples.length <= 1) {
+        if (distance(p, points.at(-1)) * scale >= .65) points.push(p);
+        return;
+      }
+      const box = canvas.getBoundingClientRect();
+      for (const sample of samples) {
+        const next = canvasPoint(sample, box);
+        if (distance(next, points.at(-1)) * scale >= .65) points.push(next);
+      }
+      if (distance(p, points.at(-1)) * scale >= .65) points.push(p);
+    }
+
+    const tools = {
+      select: { label: '選択', shortcut: 'v', onDown: beginSelection, onMove: moveSelection, onUp: finishSelection },
+      rect: {
+        label: '四角', shortcut: 'r', onDown: startBox('rect', true), onMove: previewBox, onUp: finishBox,
+        draw: drawRect, handles: corners, bounds: (shape) => shape,
+        hit: hitRectOutline
+      },
+      ellipse: {
+        label: '丸', shortcut: 'o', onDown: startBox('ellipse', true), onMove: previewBox, onUp: finishBox,
+        draw: drawEllipse, handles: corners, bounds: (shape) => shape,
+        hit: hitEllipseOutline
+      },
+      arrow: {
+        label: '矢印', shortcut: 'a', draw: drawArrow, bounds: arrowBounds, hit: hitArrow,
+        handles: (shape) => [shape, point(shape.x2, shape.y2)],
+        onDown(p) { return { draft: { type: 'arrow', ...p, x2: p.x, y2: p.y, color, size: penSize() } }; },
+        onMove(g, p) { Object.assign(g.draft, { x2: p.x, y2: p.y }); },
+        onUp(g, p) { if (distance(g.start, p) * scale >= 3) addShape(g.draft); }
+      },
+      number: {
+        label: '番号', shortcut: 'n', draw: drawNumber, bounds: numberBounds,
+        hit: (shape, p, margin) => distance(shape, p) <= shape.radius + margin,
+        onUp(g, p) {
+          if (distance(g.start, p) * scale > 5) return;
+          addShape({ type: 'number', ...p, color, size: penSize(), radius: numberRadius(), num: nextNumber });
+        }
+      },
+      text: {
+        label: '文字', shortcut: 't', onUp: beginText, draw: drawText, bounds: textBounds,
+        hit: (shape, p, margin) => containsBox(textBounds(shape), p, margin + shape.fontSize * .06)
+      },
+      highlight: {
+        label: '蛍光ペン', shortcut: 'h', draw: drawHighlight, hit: hitHighlight,
+        bounds: (shape) => pointsBounds(shape.points, shape.size / 2),
+        // Straight when the "まっすぐ" mode is on, or when Shift is held at the start in freehand mode.
+        onDown(p, event) {
+          return { straight: highlightMode === 'straight' || event.shiftKey,
+            draft: { type: 'highlight', ...p, points: [p], color, size: highlightSize() } };
+        },
+        onMove: moveHighlight,
+        onUp(g) { addShape(g.draft); }
+      },
+      mosaic: {
+        label: 'モザイク', shortcut: 'm', onDown: startBox('mosaic', false), onMove: previewBox, onUp: finishBox,
+        draw: drawMosaic, handles: corners, bounds: (shape) => shape, hit: containsBox
+      },
+      crop: {
+        label: 'トリミング', shortcut: 'c',
+        onDown() { pendingCrop = null; return { base: {} }; },
+        onMove: previewBox,
+        onUp(g) { if (g.draft && Math.min(g.draft.w, g.draft.h) * scale >= 2) pendingCrop = g.draft; }
+      }
+    };
+
+    function canvasPoint(event, box = canvas.getBoundingClientRect()) {
+      return point(clamp((event.clientX - box.left) * crop.w / box.width, 0, crop.w),
+        clamp((event.clientY - box.top) * crop.h / box.height, 0, crop.h));
+    }
+
+    function fitCanvas() {
+      if (!source) return;
+      const availableWidth = Math.max(1, stage.clientWidth - 40);
+      const availableHeight = Math.max(1, stage.clientHeight - 40);
+      scale = Math.min(1, availableWidth / crop.w, availableHeight / crop.h);
+      const width = crop.w * scale;
+      const height = crop.h * scale;
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      const pixelRatio = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.max(1, Math.round(width * pixelRatio));
+      canvas.height = Math.max(1, Math.round(height * pixelRatio));
+      positionEditor();
+      requestRender();
+    }
+
+    function drawShape(paint, shape, image, area) {
+      paint.save();
+      tools[shape.type].draw(paint, shape, image, area);
+      paint.restore();
+    }
+
+    function drawComposition(paint, image, area, marks, draft = null) {
+      paint.save();
+      paint.beginPath();
+      paint.rect(0, 0, area.w, area.h);
+      paint.clip();
+      paint.drawImage(image, area.x, area.y, area.w, area.h, 0, 0, area.w, area.h);
+      for (const shape of marks) {
+        drawShape(paint, shape.id === draft?.id ? draft : shape, image, area);
+      }
+      if (draft && draft.id === undefined) drawShape(paint, draft, image, area);
+      paint.restore();
+    }
+
+    function dashedBox(box) {
+      ctx.setLineDash([]);
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 3 / scale;
+      ctx.strokeRect(box.x, box.y, box.w, box.h);
+      ctx.setLineDash([5 / scale, 4 / scale]);
+      ctx.strokeStyle = '#11634e';
+      ctx.lineWidth = 1.5 / scale;
+      ctx.strokeRect(box.x, box.y, box.w, box.h);
+      ctx.setLineDash([]);
+    }
+
+    function drawSelection(shape) {
+      const bounds = tools[shape.type].bounds(shape);
+      const pad = 5 / scale + ((shape.type === 'rect' || shape.type === 'ellipse') ? shape.size / 2 : 0);
+      dashedBox({ x: bounds.x - pad, y: bounds.y - pad, w: bounds.w + 2 * pad, h: bounds.h + 2 * pad });
+      for (const p of selectionHandles(shape)) {
+        const r = 4 / scale;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(p.x - r, p.y - r, r * 2, r * 2);
+        ctx.strokeRect(p.x - r, p.y - r, r * 2, r * 2);
+      }
+    }
+
+    function drawCrop(box) {
+      ctx.fillStyle = '#0e221a79';
+      ctx.beginPath();
+      ctx.rect(0, 0, crop.w, crop.h);
+      ctx.rect(box.x, box.y, box.w, box.h);
+      ctx.fill('evenodd');
+      dashedBox(box);
+    }
+
+    function requestRender() {
+      if (frame || !source) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.setTransform(canvas.width / crop.w, 0, 0, canvas.height / crop.h, 0, 0);
+        const draft = gesture?.draft;
+        drawComposition(ctx, source, crop, shapes, draft?.type ? draft : null);
+        const selected = activeTool === 'select' && (draft ?? selectedShape());
+        if (selected) drawSelection(selected);
+        const cropBox = activeTool === 'crop' && (draft ?? pendingCrop);
+        if (cropBox) drawCrop(cropBox);
+      });
+    }
+
+    function cancelGesture() {
+      if (!gesture) return;
+      const { pointerId } = gesture;
+      gesture = null;
+      if (canvas.hasPointerCapture(pointerId)) canvas.releasePointerCapture(pointerId);
+      changed();
+    }
+
+    canvas.addEventListener('pointerdown', (event) => {
+      if (!source || gesture || event.button !== 0 || !event.isPrimary) return;
+      event.preventDefault();
+      if (editor) { confirmText(); return; }
+      canvas.focus({ preventScroll: true });
+      const start = canvasPoint(event);
+      const tool = tools[activeTool];
+      gesture = { pointerId: event.pointerId, tool, start, last: start, ...tool.onDown?.(start, event) };
+      canvas.setPointerCapture(event.pointerId);
+      changed();
+    });
+
+    canvas.addEventListener('pointermove', (event) => {
+      if (!source) return;
+      if (!gesture) {
+        if (activeTool === 'select') {
+          const p = canvasPoint(event);
+          const shape = selectedShape();
+          canvas.style.cursor = shape && handleAt(shape, p) >= 0 ? 'crosshair' : pickShape(p) ? 'move' : 'default';
+        }
+        return;
+      }
+      if (gesture.pointerId !== event.pointerId) return;
+      gesture.last = canvasPoint(event);
+      gesture.tool.onMove?.(gesture, gesture.last, event);
+      requestRender();
+    });
+
+    canvas.addEventListener('pointerup', (event) => {
+      if (gesture?.pointerId !== event.pointerId) return;
+      const finished = gesture;
+      const end = canvasPoint(event);
+      finished.tool.onMove?.(finished, end, event);
+      gesture = null;
+      finished.tool.onUp?.(finished, end, event);
+      changed();
+    });
+
+    for (const type of ['pointercancel', 'lostpointercapture']) {
+      canvas.addEventListener(type, (event) => { if (gesture?.pointerId === event.pointerId) cancelGesture(); });
+    }
+
+    function chooseTool(type) {
+      if (activeTool === type) {
+        if (editor) textInput.focus({ preventScroll: true });
+        return;
+      }
+      cancelGesture();
+      confirmText();
+      selectedId = null;
+      pendingCrop = null;
+      lastTextPress = null;
+      activeTool = type;
+      canvas.style.cursor = { select: 'default', text: 'text' }[type] ?? 'crosshair';
+      changed();
+    }
+
+    function updateControls() {
+      get('undo').disabled = !undoStack.length;
+      get('redo').disabled = !redoStack.length;
+      get('clear').disabled = !shapes.length;
+      get('reset-number').disabled = nextNumber === 1;
+      get('reset-number').title = `次の番号は${nextNumber}。リセットで1に戻す`;
+      get('copy').disabled = !source || copying;
+      get('save').disabled = get('output-size').disabled = !source;
+      get('image-name').textContent = sourceName || '画像未読み込み';
+      get('image-name').title = sourceName;
+      get('image-size').hidden = !source;
+      get('image-size').textContent = crop ? `${crop.w} × ${crop.h} px` : '';
+      get('crop-actions').hidden = !pendingCrop;
+      get('highlight-mode-group').hidden = activeTool !== 'highlight';
+      const selected = activeTool === 'select' ? selectedShape() : null;
+      const textTarget = editor?.shape ?? (selected?.type === 'text' ? selected : null);
+      get('outline-group').hidden = activeTool !== 'text' && !textTarget;
+      const outlineOn = textTarget ? textTarget.outline !== false : textOutline;
+      for (const button of get('outlines').querySelectorAll('button')) button.setAttribute('aria-pressed', (button.dataset.outline === 'on') === outlineOn);
+      for (const button of get('highlight-modes').querySelectorAll('button')) button.setAttribute('aria-pressed', button.dataset.mode === highlightMode);
+      if (pendingCrop) {
+        const { w, h } = pixelBox(pendingCrop);
+        get('crop-size').textContent = `${w} × ${h} px`;
+      }
+      for (const button of get('tool-bar').querySelectorAll('[data-tool]')) button.setAttribute('aria-pressed', button.dataset.tool === activeTool);
+    }
+
+    function toast(message, error = false, duration = error ? 6500 : 2000) {
+      const box = get('toast');
+      clearTimeout(toastTimer);
+      box.textContent = message;
+      box.classList.toggle('error', error);
+      box.hidden = false;
+      if (duration) toastTimer = setTimeout(() => { box.hidden = true; }, duration);
+    }
+
+    async function loadImage(file, name) {
+      const sequence = ++loadSequence;
+      const image = new Image();
+      const url = URL.createObjectURL(file);
+      try {
+        image.src = url;
+        await image.decode();
+        if (sequence !== loadSequence) return;
+        if (!image.naturalWidth || !image.naturalHeight) throw new Error();
+        if (shapes.length && !window.confirm('新しい画像を開くと、現在のマークと編集履歴が消えます。画像を開きますか？')) return;
+        cancelGesture();
+        closeEditor();
+        source = image;
+        sourceName = name;
+        shapes = [];
+        crop = { x: 0, y: 0, w: image.naturalWidth, h: image.naturalHeight };
+        nextNumber = nextId = 1;
+        selectedId = pendingCrop = lastTextPress = null;
+        undoStack.length = redoStack.length = 0;
+        get('empty').hidden = true;
+        get('surface').hidden = get('drop-hint').hidden = false;
+        fitCanvas();
+        changed();
+      } catch (error) {
+        if (sequence === loadSequence) toast('画像を読み込めませんでした。ChromeまたはEdgeで開ける画像を選んでください。', true);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    function exportPng() {
+      const image = source;
+      const area = crop;
+      const marks = shapes.slice();
+      const width = get('output-size').value === '1280' ? Math.min(1280, area.w) : area.w;
+      const height = Math.max(1, Math.round(area.h * width / area.w));
+      return Promise.resolve().then(() => {
+        const output = new OffscreenCanvas(width, height);
+        const paint = output.getContext('2d');
+        if (!paint) throw new Error();
+        paint.setTransform(width / area.w, 0, 0, height / area.h, 0, 0);
+        paint.imageSmoothingQuality = 'high';
+        drawComposition(paint, image, area, marks);
+        return output.convertToBlob({ type: 'image/png' });
+      });
+    }
+
+    function timestamp() {
+      const now = new Date();
+      const two = (n) => String(n).padStart(2, '0');
+      return `${now.getFullYear()}${two(now.getMonth() + 1)}${two(now.getDate())}_${two(now.getHours())}${two(now.getMinutes())}${two(now.getSeconds())}`;
+    }
+
+    async function savePng() {
+      if (!source) return;
+      confirmText();
+      try {
+        const blob = await exportPng();
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `note-image_${timestamp()}.png`;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+      } catch (error) {
+        toast('PNGを作成できませんでした。書き出しサイズを小さくして試してください。', true);
+      }
+    }
+
+    async function copyPng() {
+      if (!source || copying) return;
+      confirmText();
+      const fallback = '「PNG保存」を使ってください。';
+      if (!navigator.clipboard?.write || !window.ClipboardItem) {
+        toast(`この環境ではクリップボードへの画像コピーを利用できません。${fallback}`, true);
+        return;
+      }
+      copying = true;
+      get('copy').disabled = true;
+      toast('画像をコピーしています…', false, 0);
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': exportPng() })]);
+        toast('コピーしました');
+      } catch (error) {
+        const reason = error.name === 'NotAllowedError' ? 'ブラウザがクリップボードへの書き込みを許可しませんでした。'
+          : error.name === 'DataError' ? 'クリップボードへ渡すPNGを処理できませんでした。'
+            : '画像をクリップボードにコピーできませんでした。';
+        toast(reason + fallback, true);
+      } finally {
+        copying = false;
+        get('copy').disabled = !source;
+      }
+    }
+
+    for (const [type, tool] of Object.entries(tools)) {
+      if (type === 'crop') {
+        const separator = document.createElement('div');
+        separator.className = 'tool-separator';
+        separator.setAttribute('aria-hidden', 'true');
+        get('tool-bar').append(separator);
+      }
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'tool';
+      button.dataset.tool = type;
+      button.title = `${tool.label}（${tool.shortcut.toUpperCase()}）`;
+      button.setAttribute('aria-keyshortcuts', tool.shortcut.toUpperCase());
+      button.innerHTML = `<svg class="icon" aria-hidden="true"><use href="#i-${type}"/></svg>${tool.label}`;
+      button.addEventListener('click', () => chooseTool(type));
+      get('tool-bar').append(button);
+    }
+
+    for (const swatch of colors) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'swatch';
+      button.title = swatch.name;
+      button.setAttribute('aria-label', swatch.name);
+      button.setAttribute('aria-pressed', swatch.value === color);
+      button.style.setProperty('--swatch', swatch.value);
+      if (swatch.tick) button.style.setProperty('--tick', swatch.tick);
+      button.innerHTML = '<span class="swatch-dot"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>';
+      button.addEventListener('click', () => {
+        color = swatch.value;
+        for (const option of get('colors').querySelectorAll('button')) option.setAttribute('aria-pressed', option === button);
+        if (!updateEditor({ color })) updateSelected((shape) => shape.type === 'mosaic' ? null : { color });
+      });
+      get('colors').append(button);
+    }
+
+    for (const button of get('weights').querySelectorAll('button')) {
+      button.addEventListener('click', () => {
+        weight = Number(button.dataset.weight);
+        for (const option of get('weights').querySelectorAll('button')) option.setAttribute('aria-pressed', option === button);
+        if (updateEditor({})) return;
+        updateSelected((shape) => ['rect', 'ellipse', 'arrow'].includes(shape.type) ? { size: penSize() }
+          : shape.type === 'highlight' ? { size: highlightSize() } : null);
+      });
+    }
+
+    for (const button of get('outlines').querySelectorAll('button')) {
+      button.addEventListener('click', () => {
+        textOutline = button.dataset.outline === 'on';
+        if (!updateEditor({ outline: textOutline })) updateSelected((shape) => shape.type === 'text' ? { outline: textOutline } : null);
+        updateControls();
+      });
+    }
+
+    function setHighlightMode(mode) {
+      highlightMode = mode;
+      updateControls();
+    }
+
+    for (const button of get('highlight-modes').querySelectorAll('button')) {
+      button.addEventListener('click', () => setHighlightMode(button.dataset.mode));
+    }
+
+    for (const button of get('font-sizes').querySelectorAll('button')) {
+      button.addEventListener('click', () => {
+        fontLevel = Number(button.dataset.font);
+        for (const option of get('font-sizes').querySelectorAll('button')) option.setAttribute('aria-pressed', option === button);
+        if (editor) { updateEditor({ fontSize: textFontSize() }); return; }
+        updateSelected((shape) => shape.type === 'text' ? { fontSize: textFontSize() }
+          : shape.type === 'number' ? { radius: numberRadius() } : null);
+      });
+    }
+
+    get('open').addEventListener('click', () => get('file').click());
+    get('empty').addEventListener('click', () => get('file').click());
+    get('file').addEventListener('change', (event) => {
+      const file = event.target.files[0];
+      event.target.value = '';
+      if (file) loadImage(file, file.name);
+    });
+    get('undo').addEventListener('click', () => restore(undoStack, redoStack));
+    get('redo').addEventListener('click', () => restore(redoStack, undoStack));
+    get('clear').addEventListener('click', clearShapes);
+    get('reset-number').addEventListener('click', resetNumber);
+    get('apply-crop').addEventListener('click', applyCrop);
+    get('cancel-crop').addEventListener('click', () => { pendingCrop = null; changed(); });
+    get('copy').addEventListener('click', copyPng);
+    get('save').addEventListener('click', savePng);
+
+    document.addEventListener('paste', (event) => {
+      if (editor || !event.clipboardData) return;
+      const clipboard = event.clipboardData;
+      const item = Array.from(clipboard.items).find((entry) => entry.kind === 'file' && entry.type.startsWith('image/'));
+      const file = item?.getAsFile() ?? Array.from(clipboard.files).find((entry) => entry.type.startsWith('image/'));
+      if (!file) return;
+      event.preventDefault();
+      loadImage(file, 'クリップボードの画像');
+    });
+
+    const filesDragging = (event) => event.dataTransfer?.types.includes('Files');
+    const showDrop = (event) => {
+      if (!filesDragging(event)) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'copy';
+      stage.classList.add('dragging');
+    };
+    window.addEventListener('dragenter', showDrop);
+    window.addEventListener('dragover', showDrop);
+    window.addEventListener('dragleave', (event) => {
+      if (!event.relatedTarget && (event.clientX <= 0 || event.clientY <= 0 || event.clientX >= window.innerWidth || event.clientY >= window.innerHeight)) {
+        stage.classList.remove('dragging');
+      }
+    });
+    window.addEventListener('drop', (event) => {
+      stage.classList.remove('dragging');
+      if (!filesDragging(event)) return;
+      event.preventDefault();
+      const files = Array.from(event.dataTransfer.files);
+      const file = files.find((entry) => entry.type.startsWith('image/')) ?? files[0];
+      if (file) loadImage(file, file.name);
+    });
+
+    function updateShift(event) {
+      if (event.key === 'Shift' && gesture?.tool.onMove && ['select', 'rect', 'ellipse', 'highlight'].includes(activeTool)) {
+        gesture.tool.onMove(gesture, gesture.last, event);
+        requestRender();
+      }
+    }
+
+    document.addEventListener('keydown', (event) => {
+      if (event.isComposing || event.keyCode === 229) return;
+      const key = event.key.toLowerCase();
+      if (editor) {
+        if (key === 'enter' && event.target === textInput) { event.preventDefault(); confirmText(); }
+        if (key === 'escape') { event.preventDefault(); closeEditor(); lastTextPress = null; }
+        if (event.ctrlKey && key === 's') { event.preventDefault(); if (!event.repeat) savePng(); }
+        return;
+      }
+      if (event.ctrlKey && !event.altKey && !event.metaKey) {
+        if (key === 'z' || key === 'y') {
+          event.preventDefault();
+          if (key === 'y' || event.shiftKey) restore(redoStack, undoStack);
+          else restore(undoStack, redoStack);
+        } else if (key === 's') {
+          event.preventDefault();
+          if (!event.repeat) savePng();
+        }
+        return;
+      }
+      if (event.metaKey || event.altKey) return;
+      updateShift(event);
+      if (key === 'escape') {
+        cancelGesture();
+        selectedId = pendingCrop = lastTextPress = null;
+        changed();
+      } else if (key === 'enter' && activeTool === 'select' && selectedShape()?.type === 'text' && !event.target.closest('button, select')) {
+        event.preventDefault();
+        openEditor(selectedShape(), true);
+      } else if (key === 'enter' && pendingCrop && !event.target.closest('button, select')) {
+        event.preventDefault();
+        applyCrop();
+      } else if (key === 'delete' && selectedId !== null) {
+        event.preventDefault();
+        deleteSelected();
+      } else if (!event.shiftKey && !event.repeat) {
+        const type = Object.keys(tools).find((name) => tools[name].shortcut === key);
+        if (type === 'highlight' && activeTool === 'highlight' && !gesture) {
+          event.preventDefault();
+          setHighlightMode(highlightMode === 'free' ? 'straight' : 'free');
+        } else if (type) { event.preventDefault(); chooseTool(type); }
+      }
+    });
+    document.addEventListener('keyup', updateShift);
+    window.addEventListener('blur', () => { cancelGesture(); stage.classList.remove('dragging'); });
+    new ResizeObserver(fitCanvas).observe(stage);
+    window.addEventListener('resize', fitCanvas);
+    canvas.style.cursor = 'default';
+    updateControls();
+  </script>
+</body>
+</html>
